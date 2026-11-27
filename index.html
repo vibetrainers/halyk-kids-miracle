@@ -326,11 +326,12 @@ function house(x, base, w, h, o = {}) {
 }
 /* ======================= слои параллакса ======================= */
 const LAYERS = [];
-const M = 1500;   /* запас по краям для отдаления камеры */
+const M = 400;    /* запас по краям для отдаления камеры (мало — экономим память телефона) */
+const TOP = 600;  /* выше этой линии в слоях ничего нет — не тратим на это память */
 function addLayer(f, inner, z, parent = 'layers') {
-  const W = 1080 + 2160 * f + 2 * M, H = 1920 + 2 * M;
+  const W = 1080 + 2160 * f + 2 * M, H = 1920 + M - TOP;
   const d = document.createElement('div'); d.className = 'layer'; d.style.zIndex = z;
-  d.innerHTML = `<svg viewBox="${-M} ${-M} ${W} ${H}" width="${W}" height="${H}" style="left:${-M}px;top:${-M}px">${inner(W - 2 * M)}</svg>`;
+  d.innerHTML = `<svg viewBox="${-M} ${TOP} ${W} ${H}" width="${W}" height="${H}" style="left:${-M}px;top:${TOP}px">${inner(W - 2 * M)}</svg>`;
   $(parent).appendChild(d); LAYERS.push({ el: d, f }); return d;
 }
 function buildWorld() {
@@ -377,7 +378,7 @@ function buildWorld() {
 const CAM = { x: 0, y: 0, z: 1, dirty: true };
 function applyCam() {
   if (!CAM.dirty) return; CAM.dirty = false;
-  for (const L of LAYERS) { const zl = 1 + (CAM.z - 1) * (.35 + .65 * L.f);
+  for (const L of LAYERS) { const zl = Math.min(1.35, 1 + (CAM.z - 1) * (.35 + .65 * L.f));   /* сильный наезд — только у объектов, иначе слои растут в памяти */
     L.el.style.transform = `translate(540px, 960px) scale(${zl.toFixed(4)}) translate(${(-540 - CAM.x * L.f).toFixed(1)}px, ${(-960 - CAM.y * L.f).toFixed(1)}px)`; }
   $('objs').style.transform = `translate(540px, 960px) scale(${CAM.z.toFixed(4)}) translate(${(-540 - CAM.x).toFixed(1)}px, ${(-960 - CAM.y).toFixed(1)}px)`;
 }
